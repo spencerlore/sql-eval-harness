@@ -1,0 +1,120 @@
+# Twelve questions about the example shop. Build the database first:
+#   python examples/make_shop.py
+database = "shop.db"
+
+[[case]]
+id = "q01"
+category = "filter"
+question = "Which products cost more than 10?"
+sql = "select name, unit_price from dim_product where unit_price > 10"
+
+[[case]]
+id = "q02"
+category = "filter"
+question = "Which customers are in Athens?"
+sql = "select name from dim_customer where city = 'Athens'"
+
+[[case]]
+id = "q03"
+category = "join"
+question = "List every sale on 15 January 2026 with the customer's name and the amount."
+sql = """
+select s.sale_id, c.name, s.amount
+from fact_sales s join dim_customer c on c.customer_key = s.customer_key
+where s.date_key = 20260115
+"""
+
+[[case]]
+id = "q04"
+category = "join"
+question = "Revenue by product category."
+sql = """
+select p.category, sum(s.amount) as revenue
+from fact_sales s join dim_product p on p.product_key = s.product_key
+group by p.category
+"""
+
+[[case]]
+id = "q05"
+category = "join"
+question = "Every customer and how many sales they have, including customers with none."
+sql = """
+select c.name, count(s.sale_id) as sales
+from dim_customer c left join fact_sales s on s.customer_key = c.customer_key
+group by c.customer_key, c.name
+"""
+
+[[case]]
+id = "q06"
+category = "aggregate"
+question = "Average sale amount per city."
+sql = """
+select c.city, avg(s.amount) as average
+from fact_sales s join dim_customer c on c.customer_key = s.customer_key
+group by c.city
+"""
+
+[[case]]
+id = "q07"
+category = "aggregate"
+question = "How many different customers bought something in February 2026?"
+sql = """
+select count(distinct s.customer_key) as customers
+from fact_sales s join dim_date d on d.date_key = s.date_key
+where d.month = '2026-02'
+"""
+
+[[case]]
+id = "q08"
+category = "aggregate"
+question = "The product in each sale of 5 or more units, one row per sale."
+sql = """
+select p.name
+from fact_sales s join dim_product p on p.product_key = s.product_key
+where s.quantity >= 5
+"""
+
+[[case]]
+id = "q09"
+category = "date"
+question = "Revenue per month, latest month first."
+ordered = true
+sql = """
+select d.month, sum(s.amount) as revenue
+from fact_sales s join dim_date d on d.date_key = s.date_key
+group by d.month
+order by d.month desc
+"""
+
+[[case]]
+id = "q10"
+category = "date"
+question = "Revenue per weekday."
+sql = """
+select d.weekday, sum(s.amount) as revenue
+from fact_sales s join dim_date d on d.date_key = s.date_key
+group by d.weekday
+"""
+
+[[case]]
+id = "q11"
+category = "window"
+question = "Each buying customer's biggest single sale."
+sql = """
+select c.name, max(s.amount) as biggest
+from fact_sales s join dim_customer c on c.customer_key = s.customer_key
+group by c.customer_key, c.name
+"""
+
+[[case]]
+id = "q12"
+category = "window"
+question = "Running total of revenue by day in January 2026, in date order."
+ordered = ["day"]
+sql = """
+select d.day, sum(sum(s.amount)) over (order by d.day) as running
+from fact_sales s join dim_date d on d.date_key = s.date_key
+where d.month = '2026-01'
+group by d.day
+order by d.day
+"""
